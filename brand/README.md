@@ -23,7 +23,7 @@ it is the identity layer.
 
 ## Mark
 
-A sun with eight rays: telemetry that arrives from everywhere at once.
+Lettermark `HE`. A typographic placeholder - this project has no bespoke construction yet, and the mark says so instead of borrowing another project's icon.
 
 ## Rules
 

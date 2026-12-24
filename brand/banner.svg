@@ -11,14 +11,8 @@
     <path d="M320 0 V640 M640 0 V640 M960 0 V640"/>
   </g>
   <g transform="translate(88 128) scale(2.5)">
-    <circle cx="64" cy="64" r="24" fill="none" stroke="#facc15" stroke-width="10"/>
-    <g stroke="#facc15" stroke-width="7" stroke-linecap="round">
-      <path d="M64 20 V30"/><path d="M64 98 V108"/>
-      <path d="M20 64 H30"/><path d="M98 64 H108"/>
-      <path d="M33 33 L40 40"/><path d="M88 88 L95 95"/>
-      <path d="M95 33 L88 40"/><path d="M40 88 L33 95"/>
-    </g>
-    <circle cx="64" cy="64" r="9" fill="#fde68a"/>
+    <text x="64" y="80" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="800" letter-spacing="-2" fill="#facc15">HE</text>
+    <rect x="34" y="92" width="60" height="5" rx="2.5" fill="#facc15" opacity="0.55"/>
   </g>
   <text x="432" y="300" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="92" font-weight="700" letter-spacing="-2" fill="#f8fafc">HELIOS</text>
   <text x="436" y="356" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" fill="#facc15">HELIOS: mission control in Cortex</text>
