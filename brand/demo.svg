@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="HELIOS animated brand preview">
+  <rect width="640" height="360" rx="20" fill="#0b0f14"/>
+  <g opacity="0.12" stroke="#facc15" stroke-width="1">
+    <path d="M0 120 H640 M0 240 H640"/>
+  </g>
+  <g transform="translate(48 112) scale(1.05)">
+    <g>
+      <circle cx="64" cy="64" r="24" fill="none" stroke="#facc15" stroke-width="10"/>
+    <g stroke="#facc15" stroke-width="7" stroke-linecap="round">
+      <path d="M64 20 V30"/><path d="M64 98 V108"/>
+      <path d="M20 64 H30"/><path d="M98 64 H108"/>
+      <path d="M33 33 L40 40"/><path d="M88 88 L95 95"/>
+      <path d="M95 33 L88 40"/><path d="M40 88 L33 95"/>
+    </g>
+    <circle cx="64" cy="64" r="9" fill="#fde68a"/>
+      <animateTransform attributeName="transform" type="translate" values="0 8; 0 0; 0 0; 0 8" dur="4s" repeatCount="indefinite" keyTimes="0;0.15;0.85;1" calcMode="spline" keySplines="0.2 0.8 0.2 1;0 0 1 1;0.2 0.8 0.2 1"/>
+    </g>
+  </g>
+  <circle cx="112" cy="176" r="54" fill="none" stroke="#facc15" stroke-opacity="0.35">
+    <animate attributeName="r" values="54;70;54" dur="4s" repeatCount="indefinite"/>
+    <animate attributeName="stroke-opacity" values="0.35;0;0.35" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  <text x="208" y="160" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="42" font-weight="700" fill="#f8fafc">HELIOS</text>
+  <text x="210" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#facc15">HELIOS: mission control in Cortex</text>
+  <rect x="210" y="216" width="120" height="4" rx="2" fill="#facc15" opacity="0.8">
+    <animate attributeName="width" values="0;220;220;0" dur="4s" repeatCount="indefinite"/>
+  </rect>
+  <text x="210" y="262" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#94a3b8">A local-first mission-control simulator.</text>
+  <text x="210" y="284" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#94a3b8">The first complete app built with Cortex.</text>
+  <text x="592" y="334" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#475569">animated brand preview</text>
+</svg>
