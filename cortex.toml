@@ -1,0 +1,4 @@
+name = "helios-mission-control"
+version = "1.0.0"
+entry = "main.cortex"
+description = "A complete mission-control dashboard built entirely in Cortex."

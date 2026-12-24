@@ -1,0 +1,314 @@
+# Pure mission simulation and formatting helpers for HELIOS.
+# This module deliberately contains no web_* calls, so it can be tested with
+# `cortex test` as well as linked into the web target.
+
+func clampv value low high {
+  if value < low {
+    return low
+  }
+  if value > high {
+    return high
+  }
+  return value
+}
+
+func f0 value {
+  return format_number(value, 0)
+}
+
+func f1 value {
+  return format_number(value, 1)
+}
+
+func status value {
+  if value < 30 {
+    return "critical"
+  }
+  if value < 55 {
+    return "warning"
+  }
+  return "nominal"
+}
+
+func status_label value {
+  if value < 30 {
+    return "CRITICAL"
+  }
+  if value < 55 {
+    return "WATCH"
+  }
+  return "NOMINAL"
+}
+
+func initial_state {
+  return {
+    "sol": 1,
+    "mission": "HELIOS / ARES BASIN",
+    "resources": {
+      "oxygen": 91,
+      "water": 78,
+      "power": 84,
+      "food": 72,
+      "temperature": 21.4,
+      "radiation": 0.18
+    },
+    "crew": [
+      {"name": "Mira Chen", "role": "Commander", "health": 97, "morale": 88, "status": "On duty"},
+      {"name": "Idris Vale", "role": "Flight Engineer", "health": 94, "morale": 81, "status": "On duty"},
+      {"name": "Noor Haddad", "role": "Geologist", "health": 96, "morale": 91, "status": "EVA prep"},
+      {"name": "Sana Okafor", "role": "Medic", "health": 99, "morale": 86, "status": "On duty"},
+      {"name": "Leo Marchetti", "role": "Systems", "health": 92, "morale": 77, "status": "Off shift"},
+      {"name": "Aya Rahman", "role": "Botanist", "health": 98, "morale": 93, "status": "Greenhouse"}
+    ],
+    "history": [
+      {"sol": 1, "oxygen": 91, "water": 78, "power": 84, "food": 72}
+    ],
+    "tasks": [
+      {"id": 1, "title": "Inspect CO2 scrubber", "owner": "Idris Vale", "done": false},
+      {"id": 2, "title": "Seal greenhouse intake", "owner": "Aya Rahman", "done": false},
+      {"id": 3, "title": "Calibrate radiation sensor", "owner": "Sana Okafor", "done": false},
+      {"id": 4, "title": "Map north ridge sample", "owner": "Noor Haddad", "done": false}
+    ],
+    "log": [
+      {"sol": 1, "kind": "info", "text": "Mission control online. All six crew accounted for."},
+      {"sol": 1, "kind": "info", "text": "Ares Basin habitat sealed. Solar array at 84%."}
+    ]
+  }
+}
+
+func add_log state kind text {
+  entries = state["log"]
+  push(entries, {"sol": int(state["sol"]), "kind": kind, "text": text})
+  if len(entries) > 40 {
+    state["log"] = slice(entries, len(entries) - 40, len(entries))
+  }
+}
+
+func history_values state key {
+  values = []
+  history = state["history"]
+  i = 0
+  while i < len(history) {
+    push(values, history[i][key])
+    i = i + 1
+  }
+  return values
+}
+
+func solar_gain sol {
+  return 4.0 + float((sol * 7) % 9)
+}
+
+func advance_state state {
+  sol = int(state["sol"]) + 1
+  state["sol"] = sol
+  r = state["resources"]
+
+  oxygen_drain = 1.1 + float(sol % 3) * 0.25
+  water_drain = 0.8 + float(sol % 4) * 0.18
+  food_drain = 0.55 + float(sol % 5) * 0.12
+  power_drain = 4.2 + float(sol % 4) * 0.6
+
+  r["oxygen"] = clampv(r["oxygen"] - oxygen_drain, 0, 100)
+  r["water"] = clampv(r["water"] - water_drain, 0, 100)
+  r["food"] = clampv(r["food"] - food_drain, 0, 100)
+  r["power"] = clampv(r["power"] - power_drain + solar_gain(sol), 0, 100)
+  r["temperature"] = clampv(r["temperature"] + 0.15 * float(sol % 3) - 0.2, 15, 30)
+  r["radiation"] = clampv(0.12 + float((sol * 13) % 17) / 100, 0, 1)
+
+  roll = (sol * 37 + 17) % 100
+  if roll < 12 {
+    r["power"] = clampv(r["power"] - 7, 0, 100)
+    add_log(state, "critical", "Dust front reduced solar output. Reserve power is below plan.")
+  } else if roll < 22 {
+    r["oxygen"] = clampv(r["oxygen"] - 4, 0, 100)
+    add_log(state, "warning", "CO2 scrubber cycled hard; oxygen reserve lost 4 points.")
+  } else if roll < 30 {
+    r["water"] = clampv(r["water"] + 3, 0, 100)
+    add_log(state, "good", "Water reclaimer recovered a clean batch.")
+  } else if roll < 38 {
+    r["food"] = clampv(r["food"] + 2, 0, 100)
+    add_log(state, "good", "Greenhouse harvest added two days of food reserve.")
+  } else {
+    add_log(state, "info", "Nominal transfer orbit. No anomalies detected.")
+  }
+
+  crew = state["crew"]
+  i = 0
+  while i < len(crew) {
+    member = crew[i]
+    strain = 0.25 + float((sol + i) % 4) * 0.12
+    member["health"] = clampv(member["health"] - strain, 0, 100)
+    member["morale"] = clampv(member["morale"] - 0.4 + float((sol + i) % 3) * 0.3, 0, 100)
+    if member["morale"] < 55 {
+      member["status"] = "Needs rest"
+    } else if member["health"] < 70 {
+      member["status"] = "Medical watch"
+    }
+    i = i + 1
+  }
+
+  history = state["history"]
+  push(history, {
+    "sol": sol,
+    "oxygen": r["oxygen"],
+    "water": r["water"],
+    "power": r["power"],
+    "food": r["food"]
+  })
+  if len(history) > 14 {
+    state["history"] = slice(history, len(history) - 14, len(history))
+  }
+  return state
+}
+
+func complete_task state task_id {
+  tasks = state["tasks"]
+  i = 0
+  completed = false
+  while i < len(tasks) {
+    task = tasks[i]
+    if int(task["id"]) == task_id and task["done"] == false {
+      task["done"] = true
+      completed = true
+      add_log(state, "good", "Task complete: " + task["title"] + " / " + task["owner"])
+    }
+    i = i + 1
+  }
+  if completed {
+    crew = state["crew"]
+    j = 0
+    while j < len(crew) {
+      crew[j]["morale"] = clampv(crew[j]["morale"] + 2.5, 0, 100)
+      j = j + 1
+    }
+  }
+  return state
+}
+
+func crew_rest state {
+  crew = state["crew"]
+  i = 0
+  while i < len(crew) {
+    member = crew[i]
+    member["health"] = clampv(member["health"] + 3, 0, 100)
+    member["morale"] = clampv(member["morale"] + 5, 0, 100)
+    if member["status"] == "Needs rest" or member["status"] == "Medical watch" {
+      member["status"] = "Recovered"
+    }
+    i = i + 1
+  }
+  add_log(state, "good", "Crew rest cycle complete. Health and morale restored.")
+  return state
+}
+
+func apply_action state action {
+  r = state["resources"]
+  if action == "scrub" {
+    r["oxygen"] = clampv(r["oxygen"] + 7, 0, 100)
+    r["power"] = clampv(r["power"] - 4, 0, 100)
+    add_log(state, "good", "CO2 scrubber service complete. Oxygen reserve +7.")
+  } else if action == "water" {
+    r["water"] = clampv(r["water"] + 8, 0, 100)
+    r["power"] = clampv(r["power"] - 3, 0, 100)
+    add_log(state, "good", "Water reclaimer flushed. Reserve +8.")
+  } else if action == "solar" {
+    r["power"] = clampv(r["power"] + 10, 0, 100)
+    add_log(state, "good", "Solar array pointed at the sun. Power +10.")
+  } else if action == "harvest" {
+    r["food"] = clampv(r["food"] + 7, 0, 100)
+    r["water"] = clampv(r["water"] - 2, 0, 100)
+    add_log(state, "good", "Greenhouse harvest complete. Food +7.")
+  } else if action == "rest" {
+    state = crew_rest(state)
+  }
+  return state
+}
+
+func task_count state {
+  tasks = state["tasks"]
+  count = 0
+  i = 0
+  while i < len(tasks) {
+    if tasks[i]["done"] == false {
+      count = count + 1
+    }
+    i = i + 1
+  }
+  return count
+}
+
+func crew_average state key {
+  crew = state["crew"]
+  total = 0
+  i = 0
+  while i < len(crew) {
+    total = total + crew[i][key]
+    i = i + 1
+  }
+  if len(crew) == 0 {
+    return 0
+  }
+  return total / len(crew)
+}
+
+func alert_list state {
+  alerts = []
+  r = state["resources"]
+  if r["oxygen"] < 55 {
+    push(alerts, "Oxygen reserve is " + f0(r["oxygen"]) + "%.")
+  }
+  if r["water"] < 55 {
+    push(alerts, "Water reserve is " + f0(r["water"]) + "%.")
+  }
+  if r["power"] < 55 {
+    push(alerts, "Power reserve is " + f0(r["power"]) + "%.")
+  }
+  if r["food"] < 50 {
+    push(alerts, "Food reserve is " + f0(r["food"]) + "%.")
+  }
+  if r["radiation"] > 0.35 {
+    push(alerts, "Radiation is above the soft limit.")
+  }
+  if crew_average(state, "health") < 75 {
+    push(alerts, "Crew health average is below 75%.")
+  }
+  if len(alerts) == 0 {
+    push(alerts, "All primary systems inside the green band.")
+  }
+  return alerts
+}
+
+func sparkline values color {
+  n = len(values)
+  if n < 2 {
+    return "<svg class='spark' viewBox='0 0 240 56' role='img'><text x='8' y='30' fill='#6f8394'>collecting telemetry</text></svg>"
+  }
+  points = ""
+  i = 0
+  while i < n {
+    x = 6 + (234.0 * float(i) / float(n - 1))
+    y = 50 - (44.0 * clampv(values[i], 0, 100) / 100.0)
+    points = points + f1(x) + "," + f1(y) + " "
+    i = i + 1
+  }
+  return "<svg class='spark' viewBox='0 0 240 56' role='img' aria-label='telemetry trend'><line x1='6' y1='50' x2='234' y2='50' stroke='#26394a' stroke-width='1'/><polyline points='" + points + "' fill='none' stroke='" + color + "' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+}
+
+func bar value {
+  return "<div class='bar'><span style='width:" + f0(value) + "%;background:" + bar_color(value) + "'></span></div>"
+}
+
+func bar_color value {
+  if value < 30 {
+    return "#ff5f6d"
+  }
+  if value < 55 {
+    return "#f4b860"
+  }
+  return "#58e1b4"
+}
+
+func metric_card label value suffix color {
+  return "<article class='metric'><div class='metric-head'><span>" + label + "</span><b>" + f0(value) + suffix + "</b></div>" + bar(value) + "<small class='" + status(value) + "'>" + status_label(value) + "</small></article>"
+}
