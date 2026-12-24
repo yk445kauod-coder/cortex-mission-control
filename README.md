@@ -1,6 +1,6 @@
 # HELIOS // Cortex Mission Control
 
-> **The first complete application built with Cortex.**  
+> **The first complete application built with Cortex.**
 > To our knowledge, this is the first full application — not a snippet or a demo page — written end to end in [Cortex](https://github.com/yk445kauod-coder/cortex).
 
 HELIOS is a local-first mission-control simulator for a six-person Mars habitat. It is a real application: a simulation loop, persistent state, crew health and morale, resource budgets, random events, task management, alerts, hash routing, telemetry charts and a manual command bus.
