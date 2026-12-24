@@ -1,0 +1,335 @@
+# Nile Desktop — pure state and app model.
+# The UI lives in main.cortex; this module is testable without a browser.
+
+STATE_KEY = "nile_state_v2"
+STATE_VERSION = 2
+
+func app_list {
+  return [
+    {"id": "home", "name": "Welcome", "kind": "system", "icon": "home", "color": "#7ee7c7"},
+    {"id": "files", "name": "Files", "kind": "system", "icon": "folder", "color": "#8ab4ff"},
+    {"id": "terminal", "name": "Terminal", "kind": "system", "icon": "terminal", "color": "#a8e6a1"},
+    {"id": "editor", "name": "Text Editor", "kind": "system", "icon": "edit", "color": "#f0c674"},
+    {"id": "settings", "name": "Settings", "kind": "system", "icon": "gear", "color": "#d4b3ff"},
+    {"id": "monitor", "name": "System Monitor", "kind": "system", "icon": "activity", "color": "#ff9f8a"},
+    {"id": "notes", "name": "Notes", "kind": "system", "icon": "note", "color": "#ffd166"},
+    {"id": "about", "name": "About Nile", "kind": "system", "icon": "info", "color": "#9ed8ff"}
+  ]
+}
+
+func app_info id {
+  apps = app_list()
+  i = 0
+  while i < len(apps) {
+    if apps[i]["id"] == id {
+      return apps[i]
+    }
+    i = i + 1
+  }
+  return {"id": id, "name": id, "kind": "system", "icon": "info", "color": "#7ee7c7"}
+}
+
+func app_name id {
+  return app_info(id)["name"]
+}
+
+func window_record x y w h z {
+  return {"open": false, "min": false, "max": false, "x": x, "y": y, "w": w, "h": h, "z": z, "workspace": 0}
+}
+
+func default_apps {
+  return {
+    "home": {"open": true, "min": false, "max": false, "x": 210, "y": 128, "w": 760, "h": 470, "z": 10, "workspace": 0},
+    "files": {"open": false, "min": false, "max": false, "x": 160, "y": 150, "w": 720, "h": 460, "z": 11, "workspace": 0},
+    "terminal": {"open": false, "min": false, "max": false, "x": 300, "y": 170, "w": 700, "h": 420, "z": 12, "workspace": 0},
+    "editor": {"open": false, "min": false, "max": false, "x": 340, "y": 190, "w": 680, "h": 440, "z": 13, "workspace": 0},
+    "settings": {"open": false, "min": false, "max": false, "x": 260, "y": 140, "w": 720, "h": 500, "z": 14, "workspace": 0},
+    "monitor": {"open": false, "min": false, "max": false, "x": 380, "y": 180, "w": 640, "h": 420, "z": 15, "workspace": 0},
+    "notes": {"open": false, "min": false, "max": false, "x": 420, "y": 200, "w": 600, "h": 400, "z": 16, "workspace": 0},
+    "about": {"open": false, "min": false, "max": false, "x": 300, "y": 160, "w": 660, "h": 440, "z": 17, "workspace": 0}
+  }
+}
+
+func terminal_banner {
+  return [
+    {"cmd": "", "out": "NILE / Terminal 0.1"},
+    {"cmd": "", "out": "Type help for commands. Try: neofetch"},
+    {"cmd": "", "out": ""}
+  ]
+}
+
+func initial_state {
+  return {
+    "version": STATE_VERSION,
+    "session": false,
+    "user": "operator",
+    "theme": "dark",
+    "accent": "mint",
+    "wallpaper": "dunes",
+    "workspace": 0,
+    "z": 20,
+    "launcher": false,
+    "notices": false,
+    "monitor_tick": 0,
+    "settings_tab": "appearance",
+    "file": "welcome.txt",
+    "editor": "A quiet place for notes.\n\nEverything is local. Everything is Cortex.\n",
+    "apps": default_apps(),
+    "terminal": terminal_banner(),
+    "notifications": [
+      {"title": "Nile is ready", "body": "Welcome to the desktop.", "kind": "info"}
+    ]
+  }
+}
+
+func normalize state {
+  if not has_key(state, "version") or state["version"] != STATE_VERSION {
+    return initial_state()
+  }
+  return state
+}
+
+func open_app state id {
+  apps = state["apps"]
+  if not has_key(apps, id) {
+    apps[id] = window_record(300, 180, 680, 440, state["z"] + 1)
+  }
+  app = apps[id]
+  app["open"] = true
+  app["min"] = false
+  app["workspace"] = state["workspace"]
+  state["z"] = state["z"] + 1
+  app["z"] = state["z"]
+  apps[id] = app
+  state["apps"] = apps
+  state["launcher"] = false
+  return state
+}
+
+func focus_app state id {
+  apps = state["apps"]
+  if has_key(apps, id) {
+    app = apps[id]
+    if app["open"] {
+      state["z"] = state["z"] + 1
+      app["z"] = state["z"]
+      app["min"] = false
+      app["workspace"] = state["workspace"]
+      apps[id] = app
+      state["apps"] = apps
+    }
+  }
+  return state
+}
+
+func close_app state id {
+  apps = state["apps"]
+  if has_key(apps, id) {
+    app = apps[id]
+    app["open"] = false
+    app["min"] = false
+    app["max"] = false
+    apps[id] = app
+    state["apps"] = apps
+  }
+  return state
+}
+
+func minimize_app state id {
+  apps = state["apps"]
+  if has_key(apps, id) {
+    app = apps[id]
+    app["min"] = true
+    apps[id] = app
+    state["apps"] = apps
+  }
+  return state
+}
+
+func maximize_app state id {
+  apps = state["apps"]
+  if has_key(apps, id) {
+    app = apps[id]
+    app["max"] = not app["max"]
+    apps[id] = app
+    state["apps"] = apps
+  }
+  return state
+}
+
+func snap_app state id side {
+  apps = state["apps"]
+  if has_key(apps, id) {
+    app = apps[id]
+    if side == "left" {
+      app["x"] = 20
+      app["y"] = 74
+      app["w"] = 640
+      app["h"] = 560
+    } else if side == "right" {
+      app["x"] = 676
+      app["y"] = 74
+      app["w"] = 640
+      app["h"] = 560
+    } else {
+      app["x"] = 260
+      app["y"] = 120
+      app["w"] = 720
+      app["h"] = 470
+    }
+    app["max"] = false
+    apps[id] = app
+    state["apps"] = apps
+  }
+  return state
+}
+
+func switch_workspace state index {
+  state["workspace"] = index
+  state["launcher"] = false
+  return state
+}
+
+func set_theme state name {
+  if name == "light" or name == "dark" {
+    state["theme"] = name
+  }
+  return state
+}
+
+func set_wallpaper state name {
+  state["wallpaper"] = name
+  return state
+}
+
+func set_accent state name {
+  state["accent"] = name
+  return state
+}
+
+func set_user state name {
+  if trim(name) != "" {
+    state["user"] = trim(name)
+  }
+  return state
+}
+
+func notify state title body kind {
+  items = state["notifications"]
+  items = concat([{"title": title, "body": body, "kind": kind}], items)
+  while len(items) > 4 {
+    items = slice(items, 0, 4)
+  }
+  state["notifications"] = items
+  return state
+}
+
+func file_list {
+  return ["README.md", "welcome.txt", "notes.txt", "about-nile.txt", "roadmap.md"]
+}
+
+func file_content name {
+  if name == "README.md" {
+    return "# Nile Desktop\n\nA desktop shell written in Cortex.\n\nPanel, dock, launcher, windows, settings and apps are all Cortex source."
+  }
+  if name == "welcome.txt" {
+    return "Welcome to Nile.\n\nThis is a desktop environment prototype written in Cortex.\nOpen Files, Terminal, Settings and System Monitor from the dock.\n\nEverything you change is stored in this browser."
+  }
+  if name == "notes.txt" {
+    return "Nile notes\n\n- Panel: top\n- Dock: bottom\n- Workspaces: 4\n- Shell: Cortex\n- Runtime: WASM\n- Next: native layer-shell panel for Alpine"
+  }
+  if name == "about-nile.txt" {
+    return "Nile is the desktop shell for the Cortex language.\nIt is designed for Alpine Linux and for small, local-first machines."
+  }
+  if name == "roadmap.md" {
+    return "# Roadmap\n\n1. Cortex desktop shell\n2. Native layer-shell panel\n3. Settings daemon\n4. Login manager\n5. Alpine ISO\n"
+  }
+  return "No such file: " + name
+}
+
+func terminal_run state command {
+  cmd = trim(command)
+  if cmd == "" {
+    return state
+  }
+  out = ""
+  if cmd == "help" {
+    out = "help  ls  cat <file>  open <app>  theme dark|light  clear  whoami  neofetch  about"
+  } else if cmd == "ls" {
+    out = join(file_list(), "  ")
+  } else if starts_with(cmd, "cat ") {
+    out = file_content(trim(slice(cmd, 4, len(cmd))))
+  } else if starts_with(cmd, "open ") {
+    name = trim(slice(cmd, 5, len(cmd)))
+    found = ""
+    apps = app_list()
+    i = 0
+    while i < len(apps) {
+      if apps[i]["id"] == name or lower(apps[i]["name"]) == lower(name) {
+        found = apps[i]["id"]
+      }
+      i = i + 1
+    }
+    if found == "" {
+      out = "unknown app: " + name
+    } else {
+      state = open_app(state, found)
+      out = "opened " + app_name(found)
+    }
+  } else if starts_with(cmd, "theme ") {
+    name = trim(slice(cmd, 6, len(cmd)))
+    if name == "dark" or name == "light" {
+      state = set_theme(state, name)
+      out = "theme: " + name
+    } else {
+      out = "theme must be dark or light"
+    }
+  } else if cmd == "clear" {
+    state["terminal"] = []
+    return state
+  } else if cmd == "whoami" {
+    out = state["user"]
+  } else if cmd == "neofetch" {
+    out = "      /\\      " + state["user"] + "@nile\n     /  \\     OS: Alpine Linux\n    / /\\ \\    Shell: Cortex 4.2.7\n   / ____ \\   Desktop: Nile 0.1\n  /_/    \\_\\  Runtime: WASM"
+  } else if cmd == "about" {
+    out = "Nile Desktop 0.1 — a Cortex desktop shell for Alpine Linux."
+  } else {
+    out = "command not found: " + cmd + " (try help)"
+  }
+  history = state["terminal"]
+  history = concat(history, [{"cmd": cmd, "out": out}])
+  if len(history) > 80 {
+    history = slice(history, len(history) - 80, len(history))
+  }
+  state["terminal"] = history
+  return state
+}
+
+func window_count state {
+  apps = state["apps"]
+  names = keys(apps)
+  count = 0
+  i = 0
+  while i < len(names) {
+    if apps[names[i]]["open"] {
+      count = count + 1
+    }
+    i = i + 1
+  }
+  return count
+}
+
+func workspace_count state index {
+  apps = state["apps"]
+  names = keys(apps)
+  count = 0
+  i = 0
+  while i < len(names) {
+    app = apps[names[i]]
+    if app["open"] and app["workspace"] == index {
+      count = count + 1
+    }
+    i = i + 1
+  }
+  return count
+}

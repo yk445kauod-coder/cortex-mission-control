@@ -1,0 +1,4 @@
+name = "nile-desktop"
+version = "0.1.0"
+entry = "main.cortex"
+description = "Nile Desktop: a Cortex desktop shell for Alpine Linux."

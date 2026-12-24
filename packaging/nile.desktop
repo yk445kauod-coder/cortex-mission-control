@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nile Desktop
+Comment=Cortex desktop shell for Alpine Linux
+Exec=nile-launch
+Icon=computer
+Terminal=false
+Categories=System;DesktopSettings;

@@ -1,0 +1,69 @@
+use logic
+
+state = initial_state()
+assert_eq(state["version"], STATE_VERSION)
+assert_eq(state["session"], false)
+assert_eq(len(app_list()), 8)
+assert_eq(len(state["apps"]), 8)
+assert(state["apps"]["home"]["open"])
+assert_eq(state["workspace"], 0)
+
+state = open_app(state, "terminal")
+assert(state["apps"]["terminal"]["open"])
+assert_eq(state["apps"]["terminal"]["workspace"], 0)
+assert_eq(window_count(state), 2)
+
+state = focus_app(state, "terminal")
+assert(state["apps"]["terminal"]["z"] > state["apps"]["home"]["z"])
+
+state = minimize_app(state, "terminal")
+assert(state["apps"]["terminal"]["min"])
+state = focus_app(state, "terminal")
+assert(not state["apps"]["terminal"]["min"])
+
+state = maximize_app(state, "terminal")
+assert(state["apps"]["terminal"]["max"])
+state = maximize_app(state, "terminal")
+assert(not state["apps"]["terminal"]["max"])
+
+state = snap_app(state, "terminal", "left")
+assert_eq(state["apps"]["terminal"]["x"], 20)
+assert_eq(state["apps"]["terminal"]["w"], 640)
+
+state = open_app(state, "files")
+state = switch_workspace(state, 1)
+state = open_app(state, "notes")
+assert_eq(state["apps"]["notes"]["workspace"], 1)
+assert_eq(workspace_count(state, 1), 1)
+assert_eq(workspace_count(state, 0), 3)
+
+state = close_app(state, "notes")
+assert(not state["apps"]["notes"]["open"])
+
+state = terminal_run(state, "whoami")
+assert_eq(state["terminal"][len(state["terminal"]) - 1]["out"], "operator")
+state = terminal_run(state, "ls")
+assert(contains(state["terminal"][len(state["terminal"]) - 1]["out"], "README.md"))
+state = terminal_run(state, "cat welcome.txt")
+assert(contains(state["terminal"][len(state["terminal"]) - 1]["out"], "Welcome to Nile"))
+state = terminal_run(state, "theme light")
+assert_eq(state["theme"], "light")
+state = terminal_run(state, "open terminal")
+assert(state["apps"]["terminal"]["open"])
+state = terminal_run(state, "nonsense")
+assert(contains(state["terminal"][len(state["terminal"]) - 1]["out"], "command not found"))
+
+state = set_wallpaper(state, "aurora")
+state = set_accent(state, "blue")
+state = set_user(state, "  yasser  ")
+assert_eq(state["wallpaper"], "aurora")
+assert_eq(state["accent"], "blue")
+assert_eq(state["user"], "yasser")
+
+state = notify(state, "Hello", "World", "info")
+assert_eq(state["notifications"][0]["title"], "Hello")
+
+state2 = normalize({"version": 1})
+assert_eq(state2["version"], STATE_VERSION)
+assert_eq(file_content("nope"), "No such file: nope")
+assert_eq(window_record(1, 2, 3, 4, 5)["x"], 1)

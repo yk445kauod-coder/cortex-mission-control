@@ -1,0 +1,6 @@
+title = "Nile Desktop"
+description = "A desktop shell for Alpine Linux, built with Cortex."
+lang = "en"
+dir = "ltr"
+theme_color = "#071018"
+background = "#071018"
